@@ -9583,45 +9583,56 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
 
 <!-- ===== 3D MAP START ===== -->
 <style id="wri3d-css">
-#w3{position:fixed;inset:0;z-index:100000;display:none;flex-direction:column;background:#081426;color:#eaf3ff;font-family:'Exo 2',system-ui,sans-serif}
-#w3.open{display:flex}
+#w3{display:none;flex-direction:column;position:relative;height:calc(65vh + 290px);min-height:600px;margin-bottom:12px;border:1px solid #c8dff5;border-radius:14px;overflow:hidden;background:#fff;color:#0a1f3a;font-family:'Exo 2',system-ui,sans-serif}
+#sec-spatial.w3-on #w3{display:flex}
+#sec-spatial.w3-on #map,#sec-spatial.w3-on #map~.map-legend,#sec-spatial.w3-on div:has(>div>#mapSearchInput){display:none!important}
+#w3.max{position:fixed;inset:0;z-index:100000;height:auto;min-height:0;margin:0;border:0;border-radius:0}
+#w3:not(.max) #w3x{display:none}
+.w3-ctl{display:flex;gap:10px;padding:0 6px 6px;font-size:12px;font-weight:600}
+.w3-ctl label{flex:1;min-width:0}
+.w3-ctl select,.w3-ctl input{display:block;width:100%;height:40px;font-size:16px}
+.w3-ctl select{border-radius:8px;border:1px solid #c8dff5;background:#fff;color:#0a1f3a}
+#w3switch{display:flex;gap:8px;margin-bottom:10px}
+#w3switch button{flex:1;max-width:200px;min-height:48px;border-radius:10px;border:1.5px solid #0a7adb;background:#fff;color:#0a5fa8;font:700 14px 'Exo 2',system-ui,sans-serif;cursor:pointer}
+#w3switch button.active{background:#0a7adb;color:#fff}
 #w3 *{box-sizing:border-box}
-#w3 button{font:600 13px/1.15 'Exo 2',system-ui,sans-serif;color:#eaf3ff;background:#132a4a;border:1px solid #2b4f80;border-radius:10px;min-height:48px;padding:4px 8px;cursor:pointer}
-#w3 button.on{background:#0a84ff;border-color:#8cc4ff;color:#fff}
+#w3 button{font:600 13px/1.15 'Exo 2',system-ui,sans-serif;color:#0a1f3a;background:#f2f7fd;border:1px solid #c8dff5;border-radius:10px;min-height:48px;padding:4px 8px;cursor:pointer}
+#w3 button.on{background:#0a84ff;border-color:#0a5fa8;color:#fff}
 #w3 button:focus-visible,#w3 input:focus-visible,#w3 select:focus-visible{outline:3px solid #ffd54a;outline-offset:1px}
 .w3-top{display:flex;gap:6px;padding:6px;padding-top:calc(6px + env(safe-area-inset-top))}
-.w3-top input{flex:1;min-width:0;height:48px;border-radius:10px;border:1px solid #2b4f80;background:#fff;color:#0a1f3a;padding:0 12px;font-size:16px}
+.w3-top input{flex:1;min-width:0;height:48px;border-radius:10px;border:1px solid #c8dff5;background:#fff;color:#0a1f3a;padding:0 12px;font-size:16px}
 .w3-note{display:none;padding:6px 10px;font-size:12.5px;background:#7a4b00;color:#fff}
 .w3-note.bad{background:#8e1525}
 .w3-mid{flex:1;min-height:0;display:flex;flex-direction:column}
 .w3-mapwrap{flex:1;min-height:120px;position:relative}
 #w3map{position:absolute;inset:0}
 #w3 .maplibregl-ctrl-attrib{font-size:9px;color:#123}
-.w3-panel{display:none;max-height:48%;overflow:auto;padding:10px;background:#0f2038;border-top:2px solid #2b4f80;font-size:13px;overscroll-behavior:contain}
+.w3-panel{display:none;max-height:48%;overflow:auto;padding:10px;background:#fff;border-top:2px solid #c8dff5;font-size:13px;overscroll-behavior:contain}
 .w3-panel.open{display:block}
 .w3-head{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}
 .w3-head b{font-size:15px;overflow-wrap:anywhere}
 .w3-panel table{width:100%;border-collapse:collapse}
-.w3-panel td{padding:3px 4px;border-bottom:1px solid #1d3a63;vertical-align:top;overflow-wrap:anywhere}
-.w3-panel td:first-child{color:#9fc0e8;width:42%}
+.w3-panel td{padding:3px 4px;border-bottom:1px solid #dce8f5;vertical-align:top;overflow-wrap:anywhere}
+.w3-panel td:first-child{color:#4a6a90;width:42%}
 .w3-row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .w3-row>button{flex:1 1 90px}
 .w3-res{display:block;width:100%;text-align:left;margin-bottom:6px;overflow-wrap:anywhere}
-.w3-res small{display:block;color:#9fc0e8;font-weight:400}
-.w3-panel input:not([type=range]),.w3-panel select{width:100%;min-height:44px;font-size:16px;border-radius:8px;padding:0 8px;color:#0a1f3a;background:#fff;border:1px solid #2b4f80}
+.w3-res small{display:block;color:#4a6a90;font-weight:400}
+.w3-panel input:not([type=range]),.w3-panel select{width:100%;min-height:44px;font-size:16px;border-radius:8px;padding:0 8px;color:#0a1f3a;background:#fff;border:1px solid #c8dff5}
 .w3-panel input[type=range]{width:100%;height:40px}
-.w3-legend{display:flex;flex-wrap:wrap;gap:2px 10px;padding:4px 8px;font-size:11px;background:#0b1a30}
+.w3-legend{display:flex;flex-wrap:wrap;gap:2px 10px;padding:4px 8px;font-size:11px;background:#f6faff}
 .w3-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:3px;vertical-align:-1px}
 .w3-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
 .w3-bar button span{display:block;font-size:19px;line-height:1.1}
 #w3 .w3-bar button{font-size:11px;padding:3px 2px}
-#w3open{min-height:48px;padding:10px 20px;margin:0 0 10px;border:0;border-radius:10px;background:#0a7adb;color:#fff;font:700 15px 'Exo 2',system-ui,sans-serif;cursor:pointer}
 @media (min-width:900px){
  .w3-mid{flex-direction:row}
- .w3-panel{width:380px;max-height:none;border-top:0;border-left:2px solid #2b4f80}
+ .w3-panel{width:380px;max-height:none;border-top:0;border-left:2px solid #c8dff5}
  .w3-bar{grid-template-columns:repeat(10,1fr)}
 }
-@media (max-height:500px){.w3-bar{grid-template-columns:repeat(10,1fr)}.w3-mid{flex-direction:row}.w3-panel{width:45%;max-height:none}}
+@media (max-height:500px){#w3.max .w3-ctl{display:none}.w3-bar{grid-template-columns:repeat(10,1fr)}.w3-mid{flex-direction:row}.w3-panel{width:45%;max-height:none}}
+#w3 .maplibregl-canvas{position:absolute!important;z-index:0!important;transform:none!important;transition:none!important;animation:none!important;filter:none!important;border-radius:0!important;box-shadow:none!important}
+#w3 .maplibregl-ctrl-group button{min-height:44px;width:44px;padding:0;border-radius:0}
 </style>
 <script id="wri3d-js">
 /* =====================================================================
@@ -9636,9 +9647,9 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
     geocoder: true,   // set false to switch place-name search off
     bng2023: '',      // official proj4 string for BNG 2023 (EPSG:11341)
     imagery: {        // replace only with imagery the Department is licensed to use
-      tiles: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',
-      tileSize: 256, maxzoom: 14,
-      attribution: '<a href="https://s2maps.eu" target="_blank">Sentinel-2 cloudless</a> by EOX (Contains modified Copernicus Sentinel data 2016 &amp; 2017), CC BY 4.0'
+      tiles: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      tileSize: 256, maxzoom: 18,
+      attribution: 'Imagery © Esri and its imagery contributors'
     }
   };
   const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
@@ -9646,8 +9657,8 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
   const PROJ4 = 'https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.11.0/proj4.js';
   const DR03 = '+proj=tmerc +lat_0=0 +lon_0=90 +k=1 +x_0=250000 +y_0=0 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs';
   const BOUNDS = [88.6, 26.6, 92.25, 28.4];
-  const ELEV = [[0,'#1a6b3a'],[800,'#5da649'],[1600,'#c9d26a'],[2400,'#d9a441'],[3200,'#a9652f'],[4200,'#8a6a5c'],[5200,'#d8d8de'],[7600,'#ffffff']];
-  const SLOPE = [[0,'#2c7bb6','0–8°'],[8,'#7fbc41','8–15°'],[15,'#fee08b','15–25°'],[25,'#f46d43','25–35°'],[35,'#d73027','35–45°'],[45,'#762a83','over 45°']];
+  const ELEV = [[0,'#146432'],[1500,'#6eb446'],[2500,'#e1d25a'],[3500,'#b46e32'],[4500,'#8c8282'],[6000,'#ffffff']];
+  const SLOPE = [[0,'#3cb44b','0–15°'],[15,'#ffdc28','15–30°'],[30,'#f5821e','30–45°'],[45,'#d72323','over 45°']];
   const STATUS = [['Drying','#ED7D31'],['Dried','#FF0000'],['No change','#70AD47'],['Increased','#2E75B6'],['Seasonal','#FFC000'],['Unknown','#7F7F7F']];
 
   let cfg = DEFAULTS, map, ui, layer = 'sat', is3d = true, exag = 1.5, spin = null, datum = 'dr03';
@@ -9780,12 +9791,16 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
 
   /* ---------- screen ---------- */
   function build() {
-    ui = document.createElement('div'); ui.id = 'w3'; ui.setAttribute('role', 'dialog'); ui.setAttribute('aria-modal', 'true'); ui.setAttribute('aria-label', '3D map of water sources');
+    ui = document.createElement('div'); ui.id = 'w3'; ui.setAttribute('role', 'region'); ui.setAttribute('aria-label', '3D map of water sources');
     const b = (id, icon, text) => `<button type="button" id="${id}"><span aria-hidden="true">${icon}</span>${text}</button>`;
     ui.innerHTML = `
       <div class="w3-top">
         <input id="w3q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search" placeholder="Source, gewog, place, coordinates">
-        <button type="button" id="w3x" aria-label="Close 3D map">✕ Close</button>
+        <button type="button" id="w3x" aria-label="Exit full screen">✕ Exit</button>
+      </div>
+      <div class="w3-ctl">
+        <label>Layer<select id="w3layer"><option value="sat">Satellite</option><option value="elev">Elevation</option><option value="slope">Slope</option></select></label>
+        <label>Mountain height <b id="w3exv">1.5x</b><input type="range" id="w3ex" min="1" max="3" step="0.1" value="1.5"></label>
       </div>
       <div class="w3-note" id="w3note" role="status"></div>
       <div class="w3-note" id="w3sample">SAMPLE DATA: these points are not real water sources. Select a dataset first.</div>
@@ -9796,11 +9811,13 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
       <div class="w3-legend" id="w3legend"></div>
       <div class="w3-bar">
         ${b('w3rl','⟲','Rotate left')}${b('w3rr','⟳','Rotate right')}${b('w3auto','▶','Auto-rotate')}${b('w3tilt','◢','Tilt')}${b('w3north','▲','North up')}
-        ${b('w3dim','◇','2D')}${b('w3me','◎','My location')}${b('w3full','⛶','Full screen')}${b('w3layers','▤','Layers')}${b('w3all','⤢','All sources')}
+        ${b('w3dim','◇','2D')}${b('w3me','◎','My location')}${b('w3full','⛶','Full screen')}${b('w3layers','▤','Borders')}${b('w3all','⤢','All sources')}
       </div>`;
-    document.body.appendChild(ui);
+    host.parentNode.insertBefore(ui, host);
+    $('w3layer').onchange = e => setLayer(e.target.value);
+    $('w3ex').oninput = e => { exag = +e.target.value; $('w3exv').textContent = exag + 'x'; if (map && is3d) map.setTerrain({ source: 'terrain', exaggeration: exag }); };
     if (window.ResizeObserver) new ResizeObserver(() => { if (map) map.resize(); }).observe($('w3map'));
-    $('w3x').onclick = close;
+    $('w3x').onclick = () => maximise(false);
     $('w3rl').onclick = () => { stopSpin(); map && map.easeTo({ bearing: map.getBearing() - 30 }); };
     $('w3rr').onclick = () => { stopSpin(); map && map.easeTo({ bearing: map.getBearing() + 30 }); };
     $('w3auto').onclick = () => spin ? stopSpin() : startSpin();
@@ -9813,57 +9830,56 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
     $('w3all').onclick = () => fitRecords(records);
     $('w3q').addEventListener('input', e => { const q = e.target.value.trim(); if (q.length >= 2) showResults(q, matches(q), null); else closePanel(); });
     $('w3q').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); runSearch(e.target.value.trim()); } });
-    ui.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('w3panel').classList.contains('open')) closePanel(); else close(); } });
+    ui.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('w3panel').classList.contains('open')) closePanel(); else maximise(false); } });
     window.addEventListener('offline', () => note('No internet connection. Map and place search will not load until you are back online.', true));
     window.addEventListener('online', () => { tileErrors = 0; note(''); if (map) { setImagery(); map.triggerRepaint(); } });
     if (typeof supabaseClient !== 'undefined') supabaseClient.auth.onAuthStateChange(event => {
-      if (event === 'SIGNED_OUT') { closePanel(); $('w3q').value = ''; mark('ring'); mark('pin'); records = []; if (ui.classList.contains('open')) close(); }
+      if (event === 'SIGNED_OUT') { closePanel(); $('w3q').value = ''; mark('ring'); mark('pin'); records = []; maximise(false); refresh(); }
     });
   }
 
-  async function open() {
+  let loading = null, shown = '';
+  function ensure() {
     if (!ui) build();
-    returnFocus = document.activeElement;
-    ui.classList.add('open');
-    $('w3x').focus();
     if (!navigator.onLine) note('No internet connection. Map and place search will not load until you are back online.', true);
-    try {
-      await loadLibs();
-      if (!map) createMap(); else { map.resize(); refresh(); }
-    } catch (e) {
+    if (map) { map.resize(); refresh(); return; }
+    if (loading) return;
+    loading = loadLibs().then(createMap).catch(e => {
       console.error(e);
-      note('The 3D map could not start. ' + (navigator.onLine ? 'The map library did not load, or this phone or browser does not support 3D graphics (WebGL). The 2D map still works.' : 'No internet connection.'), true);
-    }
+      note('The 3D map could not start. ' + (navigator.onLine ? 'The map library did not load, or this phone or browser does not support 3D graphics (WebGL). Tap "2D map".' : 'No internet connection.'), true);
+    }).finally(() => { loading = null; });
   }
-  function close() {
-    stopSpin();
-    if (document.fullscreenElement) document.exitFullscreen();
-    ui.classList.remove('open');
-    if (returnFocus && returnFocus.focus) returnFocus.focus();
+  function maximise(on) {
+    if (!ui) return;
+    if (!on && document.fullscreenElement) document.exitFullscreen();
+    ui.classList.toggle('max', on);
+    $('w3full').classList.toggle('on', on);
+    if (map) map.resize();
   }
 
   function createMap() {
     maplibregl.addProtocol('wri-dem', p => { const [kind, z, x, y] = p.url.split('://')[1].split('/'); return colourTile(kind, +z, +x, +y); });
     const dem = { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: '<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank">Terrain Tiles</a>' };
     map = new maplibregl.Map({
-      container: 'w3map', center: [90.43, 27.45], zoom: 7.6, pitch: 50, maxPitch: 80, minZoom: 6, maxZoom: 17,
+      container: 'w3map', center: [89.65, 27.47], zoom: 10.5, pitch: 62, bearing: -20, maxPitch: 80, minZoom: 6, maxZoom: 18,
       maxBounds: [[86.5, 25.2], [94.5, 29.8]], attributionControl: false,
       style: { version: 8,
         sources: { terrain: dem, shade: Object.assign({}, dem),
           sat: Object.assign({ type: 'raster' }, { tiles: [cfg.imagery.tiles], tileSize: cfg.imagery.tileSize, maxzoom: cfg.imagery.maxzoom, attribution: cfg.imagery.attribution }),
-          elev: { type: 'raster', tiles: ['wri-dem://elev/{z}/{x}/{y}'], tileSize: 256, maxzoom: 12 },
+          elev: { type: 'raster', tiles: ['wri-dem://elev/{z}/{x}/{y}'], tileSize: 256, maxzoom: 13 },
           slope: { type: 'raster', tiles: ['wri-dem://slope/{z}/{x}/{y}'], tileSize: 256, maxzoom: 13 } },
         layers: [
-          { id: 'bg', type: 'background', paint: { 'background-color': '#27402f' } },
+          { id: 'bg', type: 'background', paint: { 'background-color': '#24343c' } },
           { id: 'sat', type: 'raster', source: 'sat' },
-          { id: 'elev', type: 'raster', source: 'elev', layout: { visibility: 'none' } },
-          { id: 'slope', type: 'raster', source: 'slope', layout: { visibility: 'none' } },
-          { id: 'hill', type: 'hillshade', source: 'shade', paint: { 'hillshade-exaggeration': 0.45, 'hillshade-shadow-color': '#06121f' } }
+          { id: 'elev', type: 'raster', source: 'elev', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.7 } },
+          { id: 'slope', type: 'raster', source: 'slope', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.7 } },
+          { id: 'hill', type: 'hillshade', source: 'shade', paint: { 'hillshade-exaggeration': 0.25, 'hillshade-shadow-color': '#06121f' } }
         ],
         terrain: { source: 'terrain', exaggeration: exag },
-        sky: { 'sky-color': '#5d9fe0', 'horizon-color': '#dcecfb', 'fog-color': '#cfe0ef', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85 }
+        sky: { 'sky-color': '#7fb4e8', 'horizon-color': '#dcecfb', 'fog-color': '#cfe0ef', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85 }
       }
     });
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
     map.addControl(new maplibregl.ScaleControl({ maxWidth: 90 }), 'bottom-left');
     map.on('error', e => {
@@ -9880,16 +9896,16 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
       map.addSource('around', { type: 'geojson', data: empty });
       map.addLayer({ id: 'around', type: 'line', source: 'around', paint: { 'line-color': '#fff', 'line-width': 2, 'line-dasharray': [2, 2] } });
       map.addLayer({ id: 'pts', type: 'circle', source: 'pts', paint: {
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 3.5, 11, 7, 15, 10],
-        'circle-color': ['get', 'c'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.8 } });
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 4.5, 10.5, 9],
+        'circle-color': ['get', 'c'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
       map.addSource('marks', { type: 'geojson', data: empty });
       const is = k => ['==', ['get', 'k'], k];
       map.addLayer({ id: 'mark-halo', type: 'circle', source: 'marks', filter: is('ring'), paint: { 'circle-radius': 17, 'circle-opacity': 0, 'circle-stroke-color': '#ffd54a', 'circle-stroke-width': 5 } });
       map.addLayer({ id: 'mark-pin', type: 'circle', source: 'marks', filter: is('pin'), paint: { 'circle-radius': 10, 'circle-color': '#ffd54a', 'circle-stroke-color': '#111', 'circle-stroke-width': 4 } });
       map.addLayer({ id: 'mark-me', type: 'circle', source: 'marks', filter: is('me'), paint: { 'circle-radius': 8, 'circle-color': '#1e90ff', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
       map.on('click', onClick);
+      shown = '';
       refresh();
-      fitRecords(records);
     });
     legend();
   }
@@ -9908,6 +9924,8 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
       RAW_DATA[0][HEADERS.name] === SAMPLE_DATA[0][HEADERS.name] && RAW_DATA[0][HEADERS.lat] === SAMPLE_DATA[0][HEADERS.lat];
     $('w3sample').style.display = sample ? 'block' : 'none';
     legend();
+    const sig = records.length + '|' + records.slice(0, 3).concat(records.slice(-3)).map(r => r[HEADERS.lat] + ',' + r[HEADERS.lon]).join(';');
+    if (sig !== shown) { shown = sig; fitRecords(records); }
   }
   function fitRecords(list) {
     if (!map) return;
@@ -9915,7 +9933,7 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
     if (!pts.length) { map.fitBounds([[BOUNDS[0], BOUNDS[1]], [BOUNDS[2], BOUNDS[3]]], { padding: 20, pitch: is3d ? 45 : 0 }); return; }
     const bb = new maplibregl.LngLatBounds();
     pts.forEach(p => bb.extend([p[1], p[0]]));
-    map.fitBounds(bb, { padding: 40, maxZoom: 13, pitch: is3d ? 45 : 0, bearing: map.getBearing() });
+    map.fitBounds(bb, { padding: 40, maxZoom: 11.3, pitch: is3d ? 62 : 0, bearing: -20 });
   }
 
   /* ---------- panels ---------- */
@@ -9940,25 +9958,20 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
   }
   function setLayer(name) {
     layer = name;
-    if (map && map.getLayer('sat')) ['sat','elev','slope'].forEach(l => map.setLayoutProperty(l, 'visibility', l === name ? 'visible' : 'none'));
+    if (map && map.getLayer('sat')) ['elev','slope'].forEach(l => map.setLayoutProperty(l, 'visibility', l === name ? 'visible' : 'none'));
     legend();
   }
   function setImagery() { const s = map.getSource('sat'); if (s && s.setTiles) s.setTiles([cfg.imagery.tiles]); }
   function layersPanel() {
     selToken++;
     const on = c => c ? 'class="on" aria-pressed="true"' : 'aria-pressed="false"';
-    panel('Layers', `
-      <div class="w3-row">${[['sat','Satellite'],['elev','Elevation'],['slope','Slope']].map(([k, t]) => `<button type="button" data-layer="${k}" ${on(layer === k)}>${t}</button>`).join('')}</div>
-      <label for="w3ex">Height exaggeration: <b id="w3exv">${exag}x</b></label>
-      <input type="range" id="w3ex" min="1" max="3" step="0.1" value="${exag}">
+    panel('Borders and grid', `
       <div>Boundaries</div>
       <div class="w3-row">${['dzongkhag','gewog','chiwog'].map(k => `<button type="button" data-bound="${k}" ${on(bounds[k])}>${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>
       <label for="w3datum">Easting/Northing grid</label>
       <select id="w3datum"><option value="dr03">DrukRef 03 (EPSG:5266)</option><option value="bng23" ${cfg.bng2023 ? '' : 'disabled'}>BNG 2023 (EPSG:11341)${cfg.bng2023 ? '' : ' - not set up'}</option></select>`);
     const p = $('w3panel');
-    p.querySelectorAll('[data-layer]').forEach(b => b.onclick = () => { setLayer(b.dataset.layer); layersPanel(); });
-    p.querySelectorAll('[data-bound]').forEach(b => b.onclick = () => { toggleBound(b.dataset.bound); layersPanel(); });
-    $('w3ex').oninput = e => { exag = +e.target.value; $('w3exv').textContent = exag + 'x'; if (map && is3d) map.setTerrain({ source: 'terrain', exaggeration: exag }); };
+    p.querySelectorAll('[data-bound]').forEach(b => b.onclick = () => { window.toggleBoundary(b.dataset.bound); layersPanel(); });
     $('w3datum').value = datum;
     $('w3datum').onchange = e => { datum = e.target.value; };
   }
@@ -10019,10 +10032,9 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
     { enableHighAccuracy: true, timeout: 15000 });
   }
   function fullScreen() {
-    if (document.fullscreenElement) return document.exitFullscreen();
-    const fail = () => note('Full screen is not available in this browser. The map already fills the page.');
-    if (!ui.requestFullscreen) return fail();
-    ui.requestFullscreen().catch(fail);
+    const on = !ui.classList.contains('max');
+    maximise(on);
+    if (on && ui.requestFullscreen) ui.requestFullscreen().catch(() => { /* the page overlay is enough */ });
   }
 
   /* ---------- details ---------- */
@@ -10051,7 +10063,7 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
     panel(name, `<div id="w3terr">Reading the terrain…</div>
       <div class="w3-row"><button type="button" id="w3slopebtn">${layer === 'slope' ? 'Show satellite' : 'Show slopes'}</button><button type="button" id="w3orbit">Circle around</button></div>
       ${table(rows)}`);
-    $('w3slopebtn').onclick = () => { setLayer(layer === 'slope' ? 'sat' : 'slope'); $('w3slopebtn').textContent = layer === 'slope' ? 'Show satellite' : 'Show slopes'; };
+    $('w3slopebtn').onclick = () => { setLayer(layer === 'slope' ? 'sat' : 'slope'); $('w3layer').value = layer; $('w3slopebtn').textContent = layer === 'slope' ? 'Show satellite' : 'Show slopes'; };
     $('w3orbit').onclick = () => { if (!map) return; map.easeTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 14), pitch: is3d ? 65 : 0, duration: 800 }); map.once('moveend', startSpin); };
     drawCircle(lat, lon, 250);
     if (map && fly) map.flyTo({ center: [lon, lat], zoom: 14, pitch: is3d ? 62 : 0, duration: 2200 });
@@ -10224,13 +10236,35 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
     if (mine === selToken && $('w3q').value.trim() === q) showResults(q, recs, places);
   }
 
-  window.WRI3D = { open, close, parseCoords, slopeAt, matches, _t: { toGrid, fromGrid, get map() { return map; }, showRecord, showPin } };
-
   const host = document.querySelector('#sec-spatial .map-controls');
+  let mode = '3d';
+  const visible = () => document.getElementById('sec-spatial').classList.contains('active');
+  function setMode(m) {
+    mode = m;
+    const section = document.getElementById('sec-spatial');
+    section.classList.toggle('w3-on', m === '3d');
+    document.querySelectorAll('#w3switch button').forEach(b => { b.classList.toggle('active', b.dataset.m === m); b.setAttribute('aria-pressed', b.dataset.m === m); });
+    ['dzongkhag','gewog','chiwog'].forEach(k => { const b = document.getElementById('btn-' + k); if (b) b.classList.toggle('active', m === '3d' ? bounds[k] : BOUNDARY_VISIBLE[k]); });
+    if (m === '3d') ensure();
+    else { maximise(false); stopSpin(); if (MAP_INSTANCE) MAP_INSTANCE.invalidateSize(); else renderMap(); }
+  }
+  window.WRI3D = { setMode, parseCoords, slopeAt, matches, _t: { toGrid, fromGrid, get map() { return map; }, showRecord, showPin } };
+
   if (host) {
-    const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'w3open';
-    btn.textContent = '🏔️ Open 3D map'; btn.onclick = open;
-    host.parentNode.insertBefore(btn, host);
+    const sw = document.createElement('div'); sw.id = 'w3switch';
+    sw.innerHTML = '<button type="button" data-m="3d" class="active">🏔️ 3D map</button><button type="button" data-m="2d">🗺️ 2D map</button>';
+    host.parentNode.insertBefore(sw, host);
+    sw.querySelectorAll('button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+    document.getElementById('sec-spatial').classList.add('w3-on');
+    // The status buttons, boundary buttons and dashboard filters now drive whichever map is showing
+    const render2d = window.renderMap, bound2d = window.toggleBoundary;
+    window.renderMap = function () { render2d.apply(this, arguments); if (mode === '3d' && visible()) ensure(); };
+    window.toggleBoundary = function (k) {
+      if (mode !== '3d') return bound2d(k);
+      toggleBound(k);
+      const b = document.getElementById('btn-' + k); if (b) b.classList.toggle('active', bounds[k]);
+    };
+    if (visible()) ensure();
   }
 })();
 </script>
