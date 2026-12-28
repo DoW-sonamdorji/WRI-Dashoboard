@@ -9838,7 +9838,7 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
     $('w3rl').onclick = () => { stopSpin(); map && map.easeTo({ bearing: map.getBearing() - 30 }); };
     $('w3rr').onclick = () => { stopSpin(); map && map.easeTo({ bearing: map.getBearing() + 30 }); };
     $('w3auto').onclick = () => spin ? stopSpin() : startSpin();
-    $('w3tilt').onclick = () => { if (!map) return; if (!is3d) set3d(true); const p = map.getPitch(); map.easeTo({ pitch: p < 30 ? 45 : p < 55 ? 65 : p < 70 ? 75 : 0 }); };
+    $('w3tilt').onclick = () => { if (!map) return; if (!is3d) return set3d(true); stopSpin(); const p = map.getPitch(); map.easeTo({ pitch: p < 30 ? 45 : p < 55 ? 65 : p < 70 ? 75 : 0 }); };
     $('w3north').onclick = () => { stopSpin(); map && map.easeTo({ bearing: 0 }); };
     $('w3dim').onclick = () => set3d(!is3d);
     $('w3me').onclick = locate;
@@ -9928,8 +9928,10 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
       map.addLayer({ id: 'mark-pin', type: 'circle', source: 'marks', filter: is('pin'), paint: { 'circle-radius': 10, 'circle-color': '#ffd54a', 'circle-stroke-color': '#111', 'circle-stroke-width': 4 } });
       map.addLayer({ id: 'mark-me', type: 'circle', source: 'marks', filter: is('me'), paint: { 'circle-radius': 8, 'circle-color': '#1e90ff', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
       map.on('click', onClick);
+      // a touch or scroll takes over from any camera move
+      ['pointerdown', 'wheel'].forEach(ev => $('w3map').addEventListener(ev, stopGlide, { capture: true, passive: true }));
       map.on('idle', () => { if (popup) popup.setLngLat(popup.getLngLat()); });
-      map.on('zoomend', () => { if (is3d && !spin && map.getZoom() < 8.5) set3d(false); });
+      map.on('zoomend', () => { if (is3d && !spin && !anim && map.getZoom() < 8.5) set3d(false); });
       refresh();
       fitCountry();
     });
@@ -10028,15 +10030,62 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
   }
 
   /* ---------- movement ---------- */
+  // One continuous camera move: straight down towards the point as if from space, then tilting to a side view
+  // while the mountains rise. Going back to 2D runs the other way round.
+  let anim = null;
+  const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * x * (x * (x * 6 - 15) + 10); };
+  function setShade(k) { if (map.getLayer('hill')) { map.setLayoutProperty('hill', 'visibility', k > 0 ? 'visible' : 'none'); map.setPaintProperty('hill', 'hillshade-exaggeration', 0.25 * k); } }
+  function settle(three) {
+    if (three) { if (map.terrain) map.terrain.exaggeration = exag; else map.setTerrain({ source: 'terrain', exaggeration: exag }); setShade(1); }
+    else { map.setTerrain(null); setShade(0); if (map.getPitch() > 0) map.jumpTo({ pitch: 0 }); }
+    map._elevationFreeze = false; map.triggerRepaint();
+  }
+  function stopGlide() { if (!anim) return; const a = anim; anim = null; cancelAnimationFrame(a.raf); settle(a.three); a.done(); }
+  function glide(to, ms, done) {
+    stopGlide();
+    map.stop();
+    const c0 = map.getCenter(), z0 = map.getZoom(), p0 = map.getPitch(), b0 = map.getBearing(), pad0 = map.getPadding().top;
+    const c1 = to.center ? maplibregl.LngLat.convert(to.center) : c0, z1 = to.zoom === undefined ? z0 : to.zoom;
+    const p1 = to.pitch === undefined ? p0 : to.pitch, b1 = to.bearing === undefined ? b0 : to.bearing, pad1 = to.pad || 0;
+    const three = p1 > 0, turn = ((b1 - b0 + 540) % 360) - 180, inwards = z1 >= z0;
+    if (three && !map.terrain) map.setTerrain({ source: 'terrain', exaggeration: 0.001 });
+    const x0 = map.terrain ? map.terrain.exaggeration : 0, x1 = three ? exag : 0, s0 = p0 > 0 || x0 > 0.01 ? 1 : 0;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) ms = 0;
+    const a = anim = { three, done: done || (() => {}), raf: 0 };
+    let start = null;
+    const frame = now => {
+      if (anim !== a) return;
+      if (start === null) start = now;
+      const t = ms ? Math.min(1, (now - start) / ms) : 1;
+      // going in: travel first, tilt afterwards; coming out: level first, travel afterwards
+      const move = smooth(inwards ? t / 0.72 : (t - 0.2) / 0.8), tilt = smooth(inwards ? (t - 0.38) / 0.62 : t / 0.65);
+      const zoom = z0 + (z1 - z0) * move;
+      // keep the closer view's centre steady on screen while the zoom changes
+      const lo = inwards ? c0 : c1, hi = inwards ? c1 : c0, w = inwards ? move : 1 - move;
+      const f = (1 - w) * Math.pow(2, Math.min(z0, z1) - zoom);
+      if (map.terrain) map.terrain.exaggeration = Math.max(0.001, x0 + (x1 - x0) * tilt);
+      setShade(s0 + ((three ? 1 : 0) - s0) * tilt);
+      map._elevationFreeze = false;
+      map.jumpTo({ center: [hi.lng + (lo.lng - hi.lng) * f, hi.lat + (lo.lat - hi.lat) * f], zoom, pitch: p0 + (p1 - p0) * tilt, bearing: b0 + turn * tilt,
+        padding: { top: pad0 + (pad1 - pad0) * tilt, bottom: 0, left: 0, right: 0 } });
+      if (t < 1) a.raf = requestAnimationFrame(frame); else stopGlide();
+    };
+    a.raf = requestAnimationFrame(frame);
+  }
+  function countryCamera() {
+    const pad = map.getPadding(); levelView();
+    const bb = new maplibregl.LngLatBounds(); OUTLINE.forEach(r => r.forEach(c => bb.extend(c)));
+    const cam = map.cameraForBounds(bb, { padding: 12 }); map.setPadding(pad);
+    return Object.assign(cam, { pitch: 0, bearing: 0, pad: 0 });
+  }
   function levelView() { if (map) map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); }
   function set3d(v, move) {
-    is3d = v; stopSpin();
+    stopSpin();
+    is3d = v;
     $('w3dim').innerHTML = `<span aria-hidden="true">${v ? '◇' : '◆'}</span>${v ? '2D' : '3D'}`;
     if (!map) return;
-    if (!v) levelView();
-    map.setTerrain(v ? { source: 'terrain', exaggeration: exag } : null);
-    if (map.getLayer('hill')) map.setLayoutProperty('hill', 'visibility', v ? 'visible' : 'none');
-    if (move !== false) map.easeTo(v ? { pitch: 60 } : { pitch: 0, bearing: 0 });
+    if (move !== false) glide(v ? { pitch: 62 } : { pitch: 0, bearing: 0, pad: 0 }, 2200);
+    else settle(v);
   }
   function startSpin() {
     if (!map) return;
@@ -10046,6 +10095,7 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
     $('w3auto').classList.add('on'); $('w3auto').innerHTML = '<span aria-hidden="true">■</span>Stop';
   }
   function stopSpin() {
+    stopGlide();
     if (!spin) return;
     cancelAnimationFrame(spin); spin = null;
     $('w3auto').classList.remove('on'); $('w3auto').innerHTML = '<span aria-hidden="true">▶</span>Auto-rotate';
@@ -10098,7 +10148,7 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
     removePopup();
     const [lat, lon] = latlon(r), token = ++selToken;
     stopSpin();
-    if (map && fly && !is3d) set3d(true, false);
+    const fromFlat = !is3d;
     mark('pin'); mark('ring');
     const g = toGrid(lat, lon, datum), name = val(r, 'name') || val(r, 'sourceId') || 'Water source';
     const id = val(r, 'sourceId'), or = v => v || 'N/A', colour = getStatusColor(val(r, 'status'));
@@ -10127,15 +10177,15 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
     const here = slopeAt(lat, lon);
     here.catch(() => {});
     if (map && fly) {
+      const card = popup.getElement();
+      card.style.visibility = 'hidden';
       // wait briefly for the slope, so the camera can face uphill in a single movement
-      const s0 = await Promise.race([here.catch(() => null), new Promise(done => setTimeout(done, 1500, null))]);
+      const s0 = await Promise.race([here.catch(() => null), new Promise(done => setTimeout(done, 800, null))]);
       if (token !== selToken) return;
-      const view = Object.assign({ center: [lon, lat], padding: low, zoom: 14, pitch: 62 }, s0 && s0.slope >= 2 ? { bearing: (s0.downhill + 180) % 360 } : {});
-      let touched = false;
-      const stop = () => { touched = true; }, box = map.getCanvasContainer();
-      ['mousedown', 'touchstart', 'wheel'].forEach(ev => box.addEventListener(ev, stop, { once: true, passive: true }));
-      map.flyTo(Object.assign({ duration: 2200 }, view));
-      setTimeout(() => { if (!touched && !spin && is3d && token === selToken) map.easeTo(Object.assign({ duration: 500 }, view)); }, 2500);
+      is3d = true;
+      $('w3dim').innerHTML = '<span aria-hidden="true">◇</span>2D';
+      glide(Object.assign({ center: [lon, lat], zoom: 14, pitch: 62, pad: low.top }, s0 && s0.slope >= 2 ? { bearing: (s0.downhill + 180) % 360 } : {}),
+        fromFlat ? 4200 : 2400, () => { card.style.visibility = ''; });
     }
     try {
       const s = await here;
@@ -10317,7 +10367,7 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
         const filter2d = window.setMapFilter;
     window.setMapFilter = function (f) {
       const out = filter2d.apply(this, arguments);
-      if (mode === '3d' && f === 'all' && map) { removePopup(); closePanel(); mark('ring'); mark('pin'); set3d(false, false); fitCountry(); }
+      if (mode === '3d' && f === 'all' && map) { removePopup(); closePanel(); mark('ring'); mark('pin'); is3d = false; stopSpin(); $('w3dim').innerHTML = '<span aria-hidden="true">◆</span>3D'; glide(countryCamera(), 3000); }
       return out;
     };
     window.toggleBoundary = function (k) {
