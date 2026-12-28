@@ -9653,6 +9653,8 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
 .w3-popbody .w3-main td{border:0;padding:2px 0;font-weight:600}
 .w3-popbody .w3-main td:first-child{color:#5080a0;font-weight:400;width:40%}
 .w3-more summary{cursor:pointer;color:#0a5fa8;font-weight:700;padding:8px 0 4px;border-top:1px solid #c8dff5;margin-top:4px}
+#w3back{position:absolute;left:10px;bottom:40px;z-index:4;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:#0a5fa8;color:#fff;font:700 14px 'Exo 2',system-ui,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.35);cursor:pointer}
+#w3back[hidden]{display:none}
 </style>
 <script id="wri3d-js">
 /* =====================================================================
@@ -9926,10 +9928,14 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
       map.addLayer({ id: 'mark-pin', type: 'circle', source: 'marks', filter: is('pin'), paint: { 'circle-radius': 10, 'circle-color': '#ffd54a', 'circle-stroke-color': '#111', 'circle-stroke-width': 4 } });
       map.addLayer({ id: 'mark-me', type: 'circle', source: 'marks', filter: is('me'), paint: { 'circle-radius': 8, 'circle-color': '#1e90ff', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
       map.on('click', onClick);
+      const back = document.createElement('button');
+      back.type = 'button'; back.id = 'w3back'; back.textContent = '← Back to 2D map'; back.hidden = !is3d;
+      back.onclick = () => set3d(false);
+      $('w3map').appendChild(back);
       // a touch or scroll takes over from any camera move
       ['pointerdown', 'wheel'].forEach(ev => $('w3map').addEventListener(ev, stopGlide, { capture: true, passive: true }));
       map.on('idle', () => { if (popup) popup.setLngLat(popup.getLngLat()); });
-      map.on('zoomend', () => { if (is3d && !spin && !anim && map.getZoom() < 8.5) set3d(false); });
+      map.on('zoomend', () => { if (is3d && !spin && !anim && map.getZoom() < 8.5) set3d(false, 'stay'); });
       refresh();
       fitCountry();
     });
@@ -10077,13 +10083,23 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
     return Object.assign(cam, { pitch: 0, bearing: 0, pad: 0 });
   }
   function levelView() { if (map) map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); }
+  let home = null;
+  function saveHome() { if (map.getPitch() < 1 && !map.terrain) home = { center: map.getCenter(), zoom: map.getZoom(), pitch: 0, bearing: 0, pad: 0 }; }
+  function showDim(v) {
+    $('w3dim').innerHTML = `<span aria-hidden="true">${v ? '◇' : '◆'}</span>${v ? '2D' : '3D'}`;
+    const back = $('w3back'); if (back) back.hidden = !v;
+  }
   function set3d(v, move) {
     stopSpin();
     is3d = v;
-    $('w3dim').innerHTML = `<span aria-hidden="true">${v ? '◇' : '◆'}</span>${v ? '2D' : '3D'}`;
+    showDim(v);
     if (!map) return;
-    if (move !== false) glide(v ? { pitch: 62 } : { pitch: 0, bearing: 0, pad: 0 }, 2200);
-    else settle(v);
+    if (move === false) return settle(v);
+    if (v) { saveHome(); return glide({ pitch: 62 }, 2200); }
+    if (move === 'stay') return glide({ pitch: 0, bearing: 0, pad: 0 }, 1600);
+    // back to the flat map as it was before going into 3D
+    removePopup(); mark('ring');
+    glide(home || countryCamera(), 2800);
   }
   function startSpin() {
     if (!map) return;
@@ -10180,8 +10196,9 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
       // wait briefly for the slope, so the camera can face uphill in a single movement
       const s0 = await Promise.race([here.catch(() => null), new Promise(done => setTimeout(done, 800, null))]);
       if (token !== selToken) return;
+      saveHome();
       is3d = true;
-      $('w3dim').innerHTML = '<span aria-hidden="true">◇</span>2D';
+      showDim(true);
       glide(Object.assign({ center: [lon, lat], zoom: 14, pitch: 62, pad: low.top }, s0 && s0.slope >= 2 ? { bearing: (s0.downhill + 180) % 360 } : {}),
         fromFlat ? 4200 : 2400, () => { card.style.visibility = ''; });
     }
@@ -10365,7 +10382,7 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
         const filter2d = window.setMapFilter;
     window.setMapFilter = function (f) {
       const out = filter2d.apply(this, arguments);
-      if (mode === '3d' && f === 'all' && map) { removePopup(); closePanel(); mark('ring'); mark('pin'); is3d = false; stopSpin(); $('w3dim').innerHTML = '<span aria-hidden="true">◆</span>3D'; glide(countryCamera(), 3000); }
+      if (mode === '3d' && f === 'all' && map) { removePopup(); closePanel(); mark('ring'); mark('pin'); is3d = false; stopSpin(); showDim(false); glide(countryCamera(), 3000); }
       return out;
     };
     window.toggleBoundary = function (k) {
