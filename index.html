@@ -9928,6 +9928,7 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
       map.addLayer({ id: 'mark-pin', type: 'circle', source: 'marks', filter: is('pin'), paint: { 'circle-radius': 10, 'circle-color': '#ffd54a', 'circle-stroke-color': '#111', 'circle-stroke-width': 4 } });
       map.addLayer({ id: 'mark-me', type: 'circle', source: 'marks', filter: is('me'), paint: { 'circle-radius': 8, 'circle-color': '#1e90ff', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
       map.on('click', onClick);
+      earthControls();
       const back = document.createElement('button');
       back.type = 'button'; back.id = 'w3back'; back.textContent = '← Back to 2D map'; back.hidden = !is3d;
       back.onclick = () => set3d(false);
@@ -10142,7 +10143,63 @@ window.addEventListener('DOMContentLoaded', refreshDatasetList);
   }
 
   /* ---------- details ---------- */
+  // Mouse and keyboard as in Google Earth Pro. Left drag (move), scroll (zoom) and touch are MapLibre's own.
+  let dragEnd = -1e9;
+  function userView(change, around) {
+    // tilting the flat map brings the mountains up, so it never tilts as a flat sheet
+    if (change.pitch !== undefined) {
+      change.pitch = Math.max(0, Math.min(80, change.pitch));
+      if (!is3d && change.pitch > 3) { saveHome(); is3d = true; showDim(true); settle(true); }
+    }
+    map.easeTo(Object.assign({ duration: 0, around: around || map.getCenter() }, change));
+    map._elevationFreeze = false;
+  }
+  function earthControls() {
+    map.dragRotate.disable(); map.boxZoom.disable();
+    const box = $('w3map');
+    let ctrlDown = false;
+    ['keydown', 'keyup'].forEach(t => window.addEventListener(t, e => { if (e.key === 'Control') ctrlDown = t === 'keydown'; }));
+    window.addEventListener('blur', () => { ctrlDown = false; });
+    box.addEventListener('mousedown', e => {
+      if (!e.target.classList.contains('maplibregl-canvas')) return;
+      const mode = e.button === 1 || (e.button === 0 && (e.shiftKey || e.ctrlKey || e.metaKey)) ? 'turn' : e.button === 2 ? 'zoom' : '';
+      if (!mode) return;
+      e.preventDefault(); e.stopPropagation();
+      stopSpin(); map.stop();
+      // turn about the ground under the pointer; near the horizon use the middle of the view instead
+      const r = box.getBoundingClientRect(), at = [e.clientX - r.left, e.clientY - r.top];
+      const around = at[1] > r.height * 0.35 ? map.unproject(at) : null;
+      let x = e.clientX, y = e.clientY;
+      const move = m => {
+        const dx = m.clientX - x, dy = m.clientY - y; x = m.clientX; y = m.clientY;
+        if (mode === 'turn') userView({ bearing: map.getBearing() + dx * 0.4, pitch: map.getPitch() + dy * 0.35 }, around);
+        else userView({ zoom: map.getZoom() + dy * 0.012 }, around);
+      };
+      const up = () => { dragEnd = performance.now(); window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+      window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
+    }, true);
+    box.addEventListener('wheel', e => {
+      const tilt = e.shiftKey, turn = e.ctrlKey && ctrlDown;   // a trackpad pinch also reports Ctrl, and must still zoom
+      if (!tilt && !turn) return;
+      e.preventDefault(); e.stopPropagation();
+      stopSpin(); map.stop();
+      const d = Math.sign(e.deltaY || e.deltaX) * 5;
+      userView(tilt ? { pitch: map.getPitch() - d } : { bearing: map.getBearing() + d });
+    }, { capture: true, passive: false });
+    box.addEventListener('keydown', e => {
+      if (!e.target.classList.contains('maplibregl-canvas') || e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      let change = null;
+      if (e.shiftKey && (k === 'arrowup' || k === 'arrowdown')) change = { pitch: map.getPitch() + (k === 'arrowdown' ? 5 : -5) };
+      else if (k === 'n') change = { bearing: 0 };
+      else if (k === 'u') change = { pitch: 0 };
+      else if (k === 'r') change = { bearing: 0, pitch: 0 };
+      if (!change) return;
+      e.preventDefault(); e.stopPropagation(); stopSpin(); userView(change);
+    }, true);
+  }
   function onClick(e) {
+    if (performance.now() - dragEnd < 300) return;
     stopSpin();
     const p = e.point, hit = map.queryRenderedFeatures([[p.x - 14, p.y - 14], [p.x + 14, p.y + 14]], { layers: ['pts', 'clusters'] });
     if (hit.length) {
